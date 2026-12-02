@@ -268,6 +268,8 @@ async function requestLocalAssistant(messages) {
   })
 }
 
+const MAX_CHAT_REQUEST_MESSAGES = 30
+
 export async function requestAssistantResponse({ conversationId, messages }) {
   // Chat replies must come from the backend's Cloudflare Workers AI binding.
   // The Android local-model bridge remains available for model installation,
@@ -275,6 +277,9 @@ export async function requestAssistantResponse({ conversationId, messages }) {
   const normalizedMessages = messages
     .filter((message) => (message.role === 'user' || message.role === 'assistant') && String(message.content || '').trim())
     .map((message) => ({ role: message.role, content: String(message.content).trim() }))
+    // The backend rejects requests with more than 40 messages; send only the latest 30.
+    // The full history stays saved and visible in the conversation.
+    .slice(-MAX_CHAT_REQUEST_MESSAGES)
   if (!normalizedMessages.length) throw new Error('لا توجد رسالة صالحة لإرسالها إلى الشات')
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(conversationId))) {
     throw new Error('معرّف المحادثة غير صالح. ابدأ محادثة جديدة ثم أعد الإرسال.')
